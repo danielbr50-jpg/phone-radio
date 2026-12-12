@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151515">
+  <meta name="color-scheme" content="dark light">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="referrer" content="no-referrer">
+  <title>NO CLEARANCE | Audio</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="top">
+      <button class="brand" data-tab="player" aria-label="No Clearance Audio home">
+        <img src="./assets/logo.png" alt="No Clearance"><span>AUDIO / 01</span>
+      </button>
+      <nav class="tabs" aria-label="Audio sections">
+        <button data-tab="player" aria-pressed="true"><i data-icon="AudioLines"></i>Player</button>
+        <button data-tab="library" aria-pressed="false"><i data-icon="Library"></i>Library</button>
+        <button data-tab="playlists" aria-pressed="false"><i data-icon="ListMusic"></i>Playlists</button>
+      </nav>
+      <div class="tools">
+        <button id="theme" class="icon" title="Switch theme" aria-label="Switch theme"><i data-icon="Sun"></i></button>
+        <button id="appearance" class="icon" title="Appearance" aria-label="Appearance"><i data-icon="Palette"></i></button>
+        <button id="connect" class="secondary connect"><i data-icon="CarFront"></i><span>Pair car</span></button>
+      </div>
+    </header>
+    <section id="player" class="screen">
+      <div class="deck panel">
+        <div class="coverBox">
+          <div class="cover" id="cover" role="img" aria-label="Artwork"></div>
+          <div class="coverBadge"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="source">DEMO</span></div>
+        </div>
+        <div class="console">
+          <div class="head trackline">
+            <div class="textBlock">
+              <div id="kicker" class="eyebrow">NOW PLAYING</div>
+              <h1 id="title">Midnight Run</h1>
+              <span class="artist" id="artist">NC Audio</span>
+            </div>
+            <div class="songActions">
+              <button id="favorite" class="plain" aria-label="Save track" title="Save track"><i data-icon="Heart"></i></button>
+              <button id="songMenu" class="plain" aria-label="Track options" title="Track options"><i data-icon="Ellipsis"></i></button>
+            </div>
+          </div>
+          <div id="timeline">
+            <div class="waveArea">
+              <div id="wave" aria-hidden="true"></div>
+              <input aria-label="Playback position" type="range" min="0" max="154" step=".1" value="0" id="seek">
+            </div>
+            <div class="times"><span id="position">0:00</span><span id="duration">2:34</span></div>
+          </div>
+          <div class="controls">
+            <button id="shuffle" class="plain" aria-pressed="false" title="Shuffle" aria-label="Shuffle"><i data-icon="Shuffle"></i></button>
+            <button id="prev" class="plain solid" title="Previous" aria-label="Previous track"><i data-icon="SkipBack"></i></button>
+            <button id="play" class="chrome solid" title="Play" aria-label="Play"><i data-icon="Play"></i></button>
+            <button id="next" class="plain solid" title="Next" aria-label="Next track"><i data-icon="SkipForward"></i></button>
+            <button id="repeat" class="plain" aria-pressed="true" title="Repeat all" aria-label="Repeat all"><i data-icon="Repeat"></i></button>
+          </div>
+          <div class="mix">
+            <div class="level">
+              <button class="plain" aria-label="Mute" id="mute" title="Mute"><i data-icon="Volume2"></i></button>
+              <label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" step="1" value="65"><output for="volume" id="vNumber">65%</output>
+            </div>
+            <div class="level">
+              <button class="plain" aria-label="Reset bass" title="Reset bass" id="resetBass"><i data-icon="Speaker"></i></button>
+              <label for="bass">Bass</label><input id="bass" type="range" min="0" max="100" step="1" value="60"><output for="bass" id="bNumber">60%</output>
+            </div>
+          </div>
+          <p id="dsp" role="status" hidden></p>
+        </div>
+      </div>
+      <div class="head sectionHead"><div><h2 id="queueTitle">Up next</h2><p id="queueInfo"></p></div>
+        <button class="secondary" id="add"><i data-icon="Plus"></i>Add track</button>
+      </div>
+      <div id="queue" class="items"></div>
+    </section>
+    <section id="library" class="screen" hidden>
+      <div class="head sectionHead"><div><div class="eyebrow" id="libSource">ON THIS PHONE</div><h2>Your library</h2></div><button class="chrome" id="newLink"><i data-icon="Plus"></i>Add link</button></div>
+      <label class="search"><i data-icon="Search"></i><input id="search" type="search" placeholder="Search songs or artists" aria-label="Search tracks" maxlength="120"></label>
+      <div class="filters" id="filter"></div>
+      <div id="songs" class="items"></div>
+    </section>
+    <section id="playlists" class="screen" hidden>
+      <div id="lists"></div>
+    </section>
+    <button id="mini" class="panel" hidden><span id="miniImg"></span><span class="textBlock"><strong id="miniTitle"></strong><small id="miniStatus"></small></span><i data-icon="AudioLines"></i></button>
+    <footer><span id="status">DEMO MODE</span><span class="spacer"></span><button id="install"><i data-icon="ArrowDownToLine"></i>Install app</button><span id="footLogo" hidden>NO CLEARANCE AUDIO</span></footer>
+  </main>
+  <audio id="audio" preload="metadata" playsinline></audio>
+  <dialog id="sheet" aria-labelledby="modalHeading"><div id="modal"></div></dialog>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <script src="./icons.js"></script>
+  <script src="./peaks.js"></script>
+  <script src="./peerjs.min.js"></script>
+  <script src="./nc-wire.js"></script>
+  <script src="./core.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
