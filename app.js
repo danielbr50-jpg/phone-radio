@@ -14,6 +14,8 @@
   let page='player',section='builtin',opened=null,library=device,playingList=demos.slice(),selected=0;
   let state={track:demos[0],paused:true,idx:1,len:3,shuffle:false,rep:'all',position:0,duration:demos[0].duration,volume:prefs.volume,bass:prefs.bass};
   let link=null,live=false,libraryReady=false,attempt=0,installPrompt=null,context,filter,gain,source;
+  let savedLink=read('pairing',null),reconnecting=false,networkReady=false,scanner=null;
+  if(!NCWire.sessionValid(savedLink)){savedLink=null;try{localStorage.removeItem('nc.audio.pairing')}catch{}}
   let waveKey=null,mutedFrom=.65,dragging=false,anchored=performance.now(),pending=null;
   const hold={volume:0,bass:0,seek:0};
   const media=s=>window.NCInline?.[s]||'./assets/'+s;
@@ -23,6 +25,7 @@
     notify.timeout=setTimeout(()=>$('toast').hidden=true,3400);
   }
   function dialog(title,content) {
+    stopScanner();
     $('toast').hidden=true;
     modal.innerHTML='<div class="head"><h2 id="modalHeading">'+esc(title)+'</h2><button class="plain" id="cancel" aria-label="Close">'+icon('X')+'</button></div>'+content+'<div role="status" id="modalError" class="error"></div>';
     $('cancel').onclick=()=>sheet.close();
@@ -31,6 +34,7 @@
     (modal.querySelector('[autofocus]')||$('cancel')).focus({preventScroll:true});
   }
   sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
+  sheet.addEventListener('close',()=>stopScanner());
   const choice=(id,ic,title,cls='')=>'<button type="button" class="choice '+cls+'" id="'+id+'">'+icon(ic)+esc(title)+'</button>';
   function confirmAction(title,text,button,action){
     dialog(title,'<p>'+esc(text)+'</p><div class="dialogActions"><button class="secondary" id="cancel2">Cancel</button><button class="chrome" id="yes">'+esc(button)+'</button></div>');
@@ -86,9 +90,10 @@
     $('kicker').textContent=t?(!state.paused?'NOW PLAYING':state.position>0?'PAUSED':'NOW PLAYING'):'STANDBY';
     $('source').textContent=live?(state.plate||'CAR AUDIO'):'DEMO';
     $('miniStatus').textContent=(live?state.plate||'Car':'Demo')+' · '+(!t?'Standby':state.paused?'Paused':'Playing');
-    $('status').textContent=live?'CONNECTED · '+(state.plate||'CAR AUDIO'):'DEMO MODE';
-    $('connect').querySelector('span').textContent=live?(state.plate||'Linked'):'Pair car';
-    label($('connect'),live?'Connected to '+state.plate:'Pair car');
+    $('status').textContent=reconnecting?'RECONNECTING · '+(state.plate||'CAR AUDIO'):live?'CONNECTED · '+(state.plate||'CAR AUDIO'):'DEMO MODE';
+    $('connect').querySelector('span').textContent=reconnecting?'Reconnecting':live?(state.plate||'Linked'):'Pair car';
+    label($('connect'),reconnecting?'Reconnecting to car':live?'Connected to '+state.plate:'Pair car');
+    $('connect').classList.toggle('reconnecting',reconnecting);
     document.body.classList.toggle('live',live);document.body.classList.toggle('playing',!!t&&!state.paused);
     svg($('play'),t&&!state.paused?'Pause':'Play');label($('play'),t&&!state.paused?'Pause':'Play');
     $('shuffle').setAttribute('aria-pressed',String(!!state.shuffle));$('repeat').setAttribute('aria-pressed',String(state.rep!=='off'));
@@ -168,6 +173,7 @@
   audio.onpause=()=>{if(!live&&audio.paused){state.paused=true;renderSong()}};
   audio.onended=()=>{if(!live)step(1,true)};
   function send(action,details={}){
+    if(reconnecting||!networkReady&&live){notify('Reconnecting to your car. Please wait.');return false}
     if(!live||!link?.send({type:'cmd',action,...details})){notify('Pair your car first.');return false}return true;
   }
   function play(list,i=0){
@@ -201,6 +207,7 @@
   $('seek').onpointercancel=()=>{dragging=false;drawTime()};
   const sliders={};
   function level(kind,v,final){
+    if(live&&!networkReady){notify('Reconnecting to your car. Please wait.');return}
     state[kind]=clamp(v);drawLevel(kind,v);
     if(!live){prefs[kind]=state[kind];demoLevels();if(final)write('prefs',prefs);return}
     hold[kind]=performance.now()+(kind==='bass'?1050:650);
@@ -453,62 +460,126 @@
     if(changed||state.shuffle!==applyState.shuffle){renderQueue();applyState.shuffle=state.shuffle}
     $('mini').hidden=page==='player'||!state.track;renderSong();
   }
-  function dial(code){
-    if(!NCWire.valid(NCWire.clean(code)))return notify('Enter the 12 characters shown in FiveM.');
-    const n=++attempt;link?.disconnect();
-    dialog('Connecting…','<p>Keep your car open in FiveM while the phone connects.</p><button class="secondary" id="cancelLink">Cancel</button>');
-    const cancel=()=>{if(n===attempt&&!live){++attempt;link?.disconnect();link=null;sheet.close()}};
-    $('cancelLink').onclick=$('cancel').onclick=cancel;
-    const onCancel=()=>{if(!live)cancel()};sheet.addEventListener('cancel',onCancel,{once:true});
-    sheet.onclick=e=>{if(e.target===sheet&&!live)cancel()};
+  function forgetPairing(){
+    savedLink=null;try{localStorage.removeItem('nc.audio.pairing')}catch{}
+  }
+  function stopScanner(){scanner?.stop();scanner=null}
+  function scanCode(){
+    dialog('Scan car QR code','<p>Open <strong>PAIR PHONE</strong> in your car, then point the camera at the QR code on your monitor.</p><div class="scanFrame"><video id="qrVideo" autoplay muted playsinline aria-label="QR camera preview"></video><span aria-hidden="true"></span></div><p id="cameraNote">Allow camera access to scan. Images stay on this device.</p><div class="dialogActions"><button class="secondary" id="scanAgain" hidden>Try camera again</button><button class="secondary" id="enterCode">Enter code instead</button></div>');
+    $('enterCode').onclick=()=>pairDialog();
+    $('scanAgain').onclick=()=>scanCode();
+    scanner=NCScan.start({video:$('qrVideo'),onCode:code=>dial(code),onError:message=>{
+      if(!$('cameraNote'))return;
+      $('cameraNote').textContent=message;$('scanAgain').hidden=false;
+    }});
+  }
+  function dial(value,resume=false){
+    if(resume ? !NCWire.sessionValid(value) : !NCWire.valid(NCWire.clean(value)))return notify('Enter the 12 characters shown in FiveM.');
+    const n=++attempt;link?.disconnect();link=null;networkReady=false;
+    if(!resume){forgetPairing();reconnecting=false}
+    else reconnecting=true;
+    stopScanner();
+    if(!resume)dialog('Connecting…','<p>Connecting to your car…</p><button class="secondary" id="cancelLink">Cancel</button>');
+    const cancel=()=>{
+      if(n!==attempt||live)return;
+      ++attempt;link?.disconnect();link=null;networkReady=false;reconnecting=false;forgetPairing();sheet.close();renderSong();
+    };
+    if(!resume)$('cancelLink').onclick=$('cancel').onclick=cancel;
+    const onCancel=()=>{if(!live)cancel()};
+    if(!resume)sheet.addEventListener('cancel',onCancel,{once:true});
+    sheet.onclick=e=>{if(e.target===sheet&&!live&&!resume)cancel()};
     let confirmed=false;
-    const timeout=setTimeout(()=>{if(n===attempt&&!live)link?.close('The car did not respond. Run /ncradio new in FiveM.')},29000);
     const handlers={
+      session(session){
+        if(n!==attempt)return;
+        savedLink={...session};write('pairing',savedLink);
+      },
+      status(status){
+        if(n!==attempt)return;
+        if(status==='reconnecting'){
+          networkReady=false;reconnecting=true;renderSong();
+        }
+      },
       open(){if(n===attempt)confirmed=true},
       data(d){
         if(n!==attempt||!confirmed)return;
-        if(!live && (d.type==='state'||d.type==='library')){
-          live=true;audio.pause();audio.removeAttribute('src');audio.load();audio.dataset.id='';
-          clearTimeout(timeout);sheet.onclick=null;sheet.removeEventListener('cancel',onCancel);sheet.close();
-          playingList=[];selected=0;dragging=false;hold.volume=hold.bass=hold.seek=0;
-          library=collection({});libraryReady=false;
-          state={track:null,idx:0,len:0,volume:0,bass:.6,position:0,duration:0,shuffle:false,rep:'all',paused:true};
-          go('player');notify('Car connected.');
+        if(d.type==='state'||d.type==='library'){
+          const recovered=reconnecting;
+          networkReady=true;reconnecting=false;
+          if(!live){
+            live=true;audio.pause();audio.removeAttribute('src');audio.load();audio.dataset.id='';
+            sheet.onclick=null;sheet.removeEventListener('cancel',onCancel);sheet.close();
+            playingList=[];selected=0;dragging=false;hold.volume=hold.bass=hold.seek=0;
+            library=collection({});libraryReady=false;
+            state={track:null,idx:0,len:0,volume:0,bass:.6,position:0,duration:0,shuffle:false,rep:'all',paused:true};
+            go('player');
+            notify(recovered?'Reconnected to your car.':'Car connected.');
+          }else if(recovered){
+            if($('retryLink'))sheet.close();
+            notify('Reconnected to your car.');
+          }
         }
         if(d.type==='state'&&live)applyState(d);
-        else if(d.type==='library'&&live){
-          library=collection(d);libraryReady=true;settle();refreshCollection();
-        }else if(d.type==='notice')notify(clean(d.message,160));
+        else if(d.type==='library'&&live){library=collection(d);libraryReady=true;settle();refreshCollection()}
+        else if(d.type==='notice')notify(clean(d.message,160));
       },
       close(msg){
-        clearTimeout(timeout);sheet.removeEventListener('cancel',onCancel);
+        sheet.removeEventListener('cancel',onCancel);
         if(n!==attempt)return;
-        sheet.onclick=null;link=null;
-        if(live)backToDevice(msg);else pairDialog(msg);
+        sheet.onclick=null;link=null;networkReady=false;reconnecting=false;forgetPairing();
+        if(live)backToDevice(msg);else{renderSong();pairDialog(msg)}
       }
     };
-    link=NCWire.dial(code,handlers);
+    link=resume?NCWire.resume(value,handlers):NCWire.dial(value,handlers);
+    renderSong();
   }
   function pairDialog(message=''){
+    if(reconnecting){
+      dialog('Reconnecting to your car','<p>Your pairing is saved. Keep the app open while it reconnects. If you have left the vehicle or restarted FiveM, scan a new code.</p><div class="options">'+choice('retryLink','RefreshCw','Retry connection')+choice('scanQr','ScanLine','Scan a new QR code')+choice('unpair','Unplug','Forget this car')+'</div>');
+      $('retryLink').onclick=()=>{link?.wake();notify('Trying to reconnect…')};
+      $('unpair').onclick=()=>{forgetPairing();link?.disconnect()};
+      $('scanQr').onclick=()=>scanCode();return;
+    }
     if(live){
-      dialog('Connected to '+(state.plate||'your car'),'<p>Playback and playlists are linked to your FiveM profile. Leaving the driver’s seat ends this session.</p><div class="options">'+choice('syncCar','RefreshCw','Refresh library')+choice('unpair','Unplug','Disconnect car')+'</div>');
+      dialog('Connected to '+(state.plate||'your car'),'<p>'+(savedLink?'Pairing is saved on this device. The app reconnects automatically after short interruptions. ':'')+'Leaving the driver’s seat ends this session.</p><div class="options">'+choice('syncCar','RefreshCw','Refresh library')+choice('unpair','Unplug','Disconnect car')+'</div>');
       $('syncCar').onclick=()=>{send('refresh');sheet.close()};$('unpair').onclick=()=>link?.disconnect();
       return;
     }
-    dialog('Pair your car','<p>In the driver’s seat, type <code>/ncradio</code> in FiveM. Scan the QR code with your camera or enter the code below.</p><form id="pairForm"><label>One-time code<input class="field" placeholder="XXXX XXXX XXXX" id="pairCode" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"></label><button class="chrome">'+icon('Smartphone')+'Connect</button></form><p>The code expires in two minutes. You can try the demo without connecting.</p>');
+    dialog('Pair your car','<p>In the driver’s seat, type <code>/ncradio</code> in FiveM or select <strong>PAIR PHONE</strong>.</p><button class="chrome scanButton" id="scanQr">'+icon('ScanLine')+'Scan QR code</button><p class="pairDivider">Or enter the code shown in your car</p><form id="pairForm"><label>One-time code<input class="field" placeholder="XXXX XXXX XXXX" id="pairCode" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"></label><button class="secondary">'+icon('Smartphone')+'Connect</button></form><p>The code expires in two minutes. Your paired car will be remembered on this device.</p>');
     if(message)notify(message);
+    $('scanQr').onclick=()=>scanCode();
     $('pairForm').onsubmit=e=>{e.preventDefault();dial($('pairCode').value)};
   }
   $('connect').onclick=()=>pairDialog();
-  window.addEventListener('pagehide',()=>{if(link)link.disconnect()});
+  function wakeConnection(){
+    if(document.hidden)return;
+    link?.wake();
+    if(!link&&NCWire.sessionValid(savedLink))dial(savedLink,true);
+  }
+  window.addEventListener('pagehide',()=>{stopScanner();link?.suspend(true)});
+  window.addEventListener('pageshow',wakeConnection);
+  window.addEventListener('online',wakeConnection);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){if(scanner){stopScanner();sheet.close()}link?.suspend()}
+    else wakeConnection();
+  });
   function readCode(){
     const code=new URLSearchParams(location.hash.slice(1)).get('pair');
-    if(!code)return;
+    if(!code)return false;
     try{history.replaceState(null,'',location.pathname+location.search)}catch{}
-    if(!live&&NCWire.valid(NCWire.clean(code)))dial(code);
+    if(!live&&NCWire.valid(NCWire.clean(code))){dial(code);return true}
+    return false;
   }
   addEventListener('hashchange',readCode);
-  loadDemo(demos[0],false);go('player');readCode();
-  if(location.protocol==='https:' && 'serviceWorker' in navigator && !window.NCInline)navigator.serviceWorker.register('./sw.js',{scope:'./'}).catch(()=>{});
+  loadDemo(demos[0],false);go('player');
+  if(!readCode()&&NCWire.sessionValid(savedLink))dial(savedLink,true);
+  if(location.protocol==='https:' && 'serviceWorker' in navigator && !window.NCInline){
+    const wasControlled=!!navigator.serviceWorker.controller;let reloading=false;
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(wasControlled&&!reloading){reloading=true;stopScanner();link?.suspend(true);location.reload()}
+    });
+    navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})});
+    }).catch(()=>{});
+  }
 })();
-

@@ -6,10 +6,16 @@ Mobile companion for the in-car audio system. Open [NC Audio](https://danielbr50
 
 1. Sit in the driver's seat on a server with the NC Audio integration.
 2. Select **Pair Phone** in the radio or run `/ncradio` in the FiveM chat.
-3. Scan the QR code or choose **Pair car** and enter your one-time code within two minutes. Keep it private.
+3. In the installed app, choose **Pair car → Scan QR code** and allow camera access. Point the camera at the code on your monitor. You can also enter the code manually within two minutes. Keep it private.
 4. Choose a track under **Library** or manage your lists in **Playlists**. Playback and audio processing run in the vehicle.
 
 Use `/ncradio off` to disconnect or `/ncradio new` to generate a fresh code. Leaving the driver's seat ends the session. Without a car, you can preview the player with three original demo tracks.
+
+## Reconnection in version 1.1
+
+Install the matching 1.1 FiveM remote update and pair once. Your phone remembers its authenticated session and reconnects after network interruptions, background suspension or reopening the app. A new QR is unnecessary while the same car session remains active. An idle pairing is retained for up to 30 minutes, with a 12-hour maximum session lifetime. Leaving the driver's seat, disconnecting manually or restarting the resource ends the session.
+
+The scanner runs inside the installed app. Camera frames stay on the device, and scanning stops after a successful scan, cancellation or switching apps. The footer displays version **1.1**. Existing installations may need to be reopened after the website updates.
 
 ## Run locally
 
@@ -17,6 +23,6 @@ Serve the repository root with a static HTTP server, for example `python3 -m htt
 
 ## Privacy and credits
 
-The app stores preferences and demo playlists in your browser. The live remote uses PeerJS signaling and WebRTC with Google STUN. YouTube thumbnails come from i.ytimg.com. Keep game resources, account data, cookies and server configuration out of this repository.
+The app stores preferences, demo playlists and an expiring pairing key in your browser. Disconnect or choose **Forget this car** to remove the pairing key. The live remote uses PeerJS signaling and WebRTC with Google STUN. YouTube thumbnails come from i.ytimg.com. Keep game resources, account data, cookies and server configuration out of this repository.
 
 [Artwork, music and third-party credits](assets/CREDITS.txt)

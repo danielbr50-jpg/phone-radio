@@ -198,3 +198,8 @@ body:has(dialog[open]){overflow:hidden}
 @media(max-height:740px) and (max-width:760px){.coverBox{width:min(90%,28dvh)}.top{gap:8px;margin-bottom:10px}.deck{gap:12px}.console{gap:11px}.mix{padding-top:5px}.controls #play{width:56px;height:56px}.waveArea{height:30px}}
 @media(prefers-reduced-motion:no-preference){.playing .meter i{animation:bounce .78s ease-in-out infinite alternate}button:not(:disabled){transition:filter .15s,background-color .15s,transform .15s}button:hover:not(:disabled){filter:brightness(1.13)}.plain:hover:not(:disabled){background:var(--fine)}@keyframes bounce{0%{transform:scaleY(.5)}60%{transform:scaleY(1.25)}100%{transform:scaleY(.45)}}}
 
+
+/* In-app camera and reconnect status. */
+.scanButton{width:100%;margin:8px 0;min-height:48px}.pairDivider{font-size:.84rem;text-align:center;color:var(--muted)}.scanFrame{position:relative;background:#080808;border:1px solid var(--line);border-radius:16px;overflow:hidden;aspect-ratio:1/1;max-height:42dvh;margin:16px auto;width:100%}.scanFrame video{width:100%;height:100%;object-fit:cover}.scanFrame>span{position:absolute;inset:15%;border:2px solid #fff9;border-radius:12px;box-shadow:0 0 0 200px #0004;pointer-events:none}.reconnecting{opacity:.8}
+
+.version{font-size:.7rem;opacity:.65;margin-left:10px;font-variant-numeric:tabular-nums}

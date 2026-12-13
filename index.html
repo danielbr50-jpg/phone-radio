@@ -12,7 +12,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="apple-touch-icon" href="./assets/icon-180.png">
   <link rel="icon" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./style.css?v=1.1.0">
 </head>
 <body>
   <main class="shell">
@@ -91,16 +91,18 @@
       <div id="lists"></div>
     </section>
     <button id="mini" class="panel" hidden><span id="miniImg"></span><span class="textBlock"><strong id="miniTitle"></strong><small id="miniStatus"></small></span><i data-icon="AudioLines"></i></button>
-    <footer><span id="status">DEMO MODE</span><span class="spacer"></span><button id="install"><i data-icon="ArrowDownToLine"></i>Install app</button><span id="footLogo" hidden>NO CLEARANCE AUDIO</span></footer>
+    <footer><span id="status">DEMO MODE</span><span class="version" aria-label="Version 1.1">1.1</span><span class="spacer"></span><button id="install"><i data-icon="ArrowDownToLine"></i>Install app</button><span id="footLogo" hidden>NO CLEARANCE AUDIO</span></footer>
   </main>
   <audio id="audio" preload="metadata" playsinline></audio>
   <dialog id="sheet" aria-labelledby="modalHeading"><div id="modal"></div></dialog>
   <div id="toast" role="status" aria-live="polite" hidden></div>
-  <script src="./icons.js"></script>
-  <script src="./peaks.js"></script>
-  <script src="./peerjs.min.js"></script>
-  <script src="./nc-wire.js"></script>
-  <script src="./core.js"></script>
-  <script src="./app.js"></script>
+  <script src="./icons.js?v=1.1.0"></script>
+  <script src="./peaks.js?v=1.1.0"></script>
+  <script src="./peerjs.min.js?v=1.1.0"></script>
+  <script src="./nc-wire.js?v=1.1.0"></script>
+  <script src="./jsqr.js?v=1.1.0"></script>
+  <script src="./nc-scanner.js?v=1.1.0"></script>
+  <script src="./core.js?v=1.1.0"></script>
+  <script src="./app.js?v=1.1.0"></script>
 </body>
 </html>
