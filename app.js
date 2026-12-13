@@ -90,7 +90,7 @@
     $('kicker').textContent=t?(!state.paused?'NOW PLAYING':state.position>0?'PAUSED':'NOW PLAYING'):'STANDBY';
     $('source').textContent=live?(state.plate||'CAR AUDIO'):'DEMO';
     $('miniStatus').textContent=(live?state.plate||'Car':'Demo')+' · '+(!t?'Standby':state.paused?'Paused':'Playing');
-    $('status').textContent=reconnecting?'RECONNECTING · '+(state.plate||'CAR AUDIO'):live?'CONNECTED · '+(state.plate||'CAR AUDIO'):'DEMO MODE';
+    $('status').textContent=reconnecting?'RECONNECTING · '+(state.plate||'CAR AUDIO'):live?(state.controlReady===false?'PAIRED · MOVE CLOSER':'CONNECTED · '+(state.plate||'CAR AUDIO')):'DEMO MODE';
     $('connect').querySelector('span').textContent=reconnecting?'Reconnecting':live?(state.plate||'Linked'):'Pair car';
     label($('connect'),reconnecting?'Reconnecting to car':live?'Connected to '+state.plate:'Pair car');
     $('connect').classList.toggle('reconnecting',reconnecting);
@@ -105,7 +105,7 @@
     const saved=!!t&&library.saved.some(x=>key(x)===now);
     $('favorite').classList.toggle('saved',saved);$('favorite').setAttribute('aria-pressed',String(saved));
     label($('favorite'),saved?'Remove from saved':'Save track');
-    const dsp=live&&t?(state.dsp==='unavailable'?'Server audio unavailable. Bass and shake may be off.':state.dsp==='bypass'?'Volume only. The stream cannot be processed.':state.dsp==='loading'?'Waiting for the audio signal…':!state.subs?'No subwoofer fitted in this vehicle.':''):'';
+    const dsp=live&&state.controlReady===false?'Your car is out of reach. Move closer to control it. Pairing is kept.':live&&t?(state.dsp==='unavailable'?'Server audio unavailable. Bass and shake may be off.':state.dsp==='bypass'?'Volume only. The stream cannot be processed.':state.dsp==='loading'?'Waiting for the audio signal…':!state.subs?'No subwoofer fitted in this vehicle.':''):'';
     $('dsp').hidden=!dsp;$('dsp').textContent=dsp;
     $('volume').disabled=$('mute').disabled=live&&!t;
     for(const kind of ['volume','bass']) if(hold[kind]<performance.now()) drawLevel(kind,state[kind]);
@@ -174,6 +174,9 @@
   audio.onended=()=>{if(!live)step(1,true)};
   function send(action,details={}){
     if(reconnecting||!networkReady&&live){notify('Reconnecting to your car. Please wait.');return false}
+    if(live&&state.controlReady===false&&['play','pause','skip','stop','mode','seek','volume','bass'].includes(action)){
+      notify('Move closer to the paired car. Your pairing is kept.');return false;
+    }
     if(!live||!link?.send({type:'cmd',action,...details})){notify('Pair your car first.');return false}return true;
   }
   function play(list,i=0){
@@ -454,7 +457,7 @@
     const dmax=clamp(d.duration,0,86400);
     Object.assign(state,{track:t,idx:clamp(d.idx,0,100),len:clamp(d.len,0,100),paused:!!d.paused,
       shuffle:!!d.shuffle,rep:['all','one','off'].includes(d.rep)?d.rep:'all',plate:clean(d.plate,14),
-      duration:dmax,subs:!!d.subs,dsp:d.dsp});
+      duration:dmax,subs:!!d.subs,dsp:d.dsp,controlReady:d.controlReady!==false,outsideControl:!!d.outsideControl});
     if(now>hold.seek){state.position=clamp(d.position,0,86400);anchored=now}
     for(const k of ['bass','volume'])if(now>hold[k])state[k]=clamp(d[k]);
     if(changed||state.shuffle!==applyState.shuffle){renderQueue();applyState.shuffle=state.shuffle}
@@ -520,6 +523,7 @@
           }
         }
         if(d.type==='state'&&live)applyState(d);
+        else if(d.type==='availability'&&live){state.controlReady=d.controlReady!==false;state.outsideControl=!!d.outsideControl;renderSong()}
         else if(d.type==='library'&&live){library=collection(d);libraryReady=true;settle();refreshCollection()}
         else if(d.type==='notice')notify(clean(d.message,160));
       },
@@ -535,13 +539,13 @@
   }
   function pairDialog(message=''){
     if(reconnecting){
-      dialog('Reconnecting to your car','<p>Your pairing is saved. Keep the app open while it reconnects. If you have left the vehicle or restarted FiveM, scan a new code.</p><div class="options">'+choice('retryLink','RefreshCw','Retry connection')+choice('scanQr','ScanLine','Scan a new QR code')+choice('unpair','Unplug','Forget this car')+'</div>');
+      dialog('Reconnecting to your car','<p>Your pairing is saved. Keep the app open while it reconnects. If you restarted FiveM or ended the pairing, scan a new code.</p><div class="options">'+choice('retryLink','RefreshCw','Retry connection')+choice('scanQr','ScanLine','Scan a new QR code')+choice('unpair','Unplug','Forget this car')+'</div>');
       $('retryLink').onclick=()=>{link?.wake();notify('Trying to reconnect…')};
       $('unpair').onclick=()=>{forgetPairing();link?.disconnect()};
       $('scanQr').onclick=()=>scanCode();return;
     }
     if(live){
-      dialog('Connected to '+(state.plate||'your car'),'<p>'+(savedLink?'Pairing is saved on this device. The app reconnects automatically after short interruptions. ':'')+'Leaving the driver’s seat ends this session.</p><div class="options">'+choice('syncCar','RefreshCw','Refresh library')+choice('unpair','Unplug','Disconnect car')+'</div>');
+      dialog('Connected to '+(state.plate||'your car'),'<p>'+(savedLink?'Pairing is saved on this device. The app reconnects automatically after short interruptions. ':'')+(state.outsideControl?'You can leave the car and control it while nearby. Pairing stays with this vehicle.':'Use Disconnect car to end this session.')+'</p><div class="options">'+choice('syncCar','RefreshCw','Refresh library')+choice('unpair','Unplug','Disconnect car')+'</div>');
       $('syncCar').onclick=()=>{send('refresh');sheet.close()};$('unpair').onclick=()=>link?.disconnect();
       return;
     }
