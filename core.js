@@ -2,10 +2,14 @@
 (function(root){
   'use strict';
   const demos=[
-    {kind:'demo',id:'midnight',title:'Midnight Run',artist:'NC Audio • Night Series',duration:153.6,art:0},
-    {kind:'demo',id:'ocean',title:'Liquid Chrome',artist:'NC Audio • Night Series',duration:134.737,art:1},
-    {kind:'demo',id:'mirage',title:'Slipstream',artist:'NC Audio • Night Series',duration:133.954,art:2}
+    {kind:'demo',id:'oil-blood-concrete',title:'Oil, Blood & Concrete',artist:'No Clearance',duration:237.24,art:0},
+    {kind:'demo',id:'no-clearance-dead-asphalt',title:'No Clearance (Dead Asphalt)',artist:'No Clearance',duration:208.44,art:1},
+    {kind:'demo',id:'dead-pulse-no-clearance',title:'Dead Pulse (No Clearance)',artist:'No Clearance',duration:172.826083,art:2}
   ];
+  // Keep existing favourites, history and playlists when replacing the demo catalogue.
+  const legacyDemoIDs=new Map([
+    ['midnight','oil-blood-concrete'],['ocean','no-clearance-dead-asphalt'],['mirage','dead-pulse-no-clearance']
+  ]);
   const clamp=(n,lo=0,hi=1)=>Number.isFinite(+n)?Math.max(lo,Math.min(hi,+n)):lo;
   const validID=x=>typeof x==='string' && /^[a-zA-Z0-9_-]{11}$/.test(x);
   function youtube(value){
@@ -29,7 +33,7 @@
   }
   function track(t,local=false){
     if (!t || typeof t!=='object') return null;
-    if(t.kind==='demo' && local) return demos.find(d=>d.id===t.id)||null;
+    if(t.kind==='demo' && local) return demos.find(d=>d.id===(legacyDemoIDs.get(t.id)||t.id))||null;
     if(t.kind==='youtube' && validID(t.videoId))return {kind:'youtube',videoId:t.videoId,title:clean(t.title)||'YouTube'};
     if(t.kind==='local' && typeof t.id==='string' && t.id && t.id.length<=75)return {kind:'local',id:t.id,title:clean(t.title)||t.id,artist:clean(t.artist)};
     return null;

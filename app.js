@@ -10,7 +10,7 @@
   const write=(k,x)=>{try{localStorage.setItem('nc.audio.'+k,JSON.stringify(x));return true}catch{return false}};
   const prefs=read('prefs',{theme:'dark',accent:'#808080',intensity:0,volume:.65,bass:.6});
   const audio=$('audio'), sheet=$('sheet'), modal=$('modal');
-  let device=collection(read('device',{playlists:[{name:'Night Series',tracks:demos}]}),true);
+  let device=collection(read('device',{playlists:[{name:'No Clearance',tracks:demos}]}),true);
   let page='player',section='builtin',opened=null,library=device,playingList=demos.slice(),selected=0;
   let state={track:demos[0],paused:true,idx:1,len:3,shuffle:false,rep:'all',position:0,duration:demos[0].duration,volume:prefs.volume,bass:prefs.bass};
   let link=null,live=false,libraryReady=false,attempt=0,installPrompt=null,context,filter,gain,source;

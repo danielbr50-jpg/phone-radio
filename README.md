@@ -9,13 +9,19 @@ Mobile companion for the in-car audio system. Open [NC Audio](https://danielbr50
 3. In the installed app, choose **Pair car → Scan QR code** and allow camera access. Point the camera at the code on your monitor. You can also enter the code manually within two minutes. Keep it private.
 4. Choose a track under **Library** or manage your lists in **Playlists**. Playback and audio processing run in the vehicle.
 
-Use `/ncradio off` to disconnect or `/ncradio new` to generate a fresh code. With the matching 1.2.1 server patch, leaving the car keeps the session. Control remains bound to that vehicle while nearby. Without a car, you can preview the player with three original demo tracks.
+Use `/ncradio off` to disconnect or `/ncradio new` to generate a fresh code. With the matching 1.2.1 server patch, leaving the car keeps the session. Control remains bound to that vehicle while nearby. Without a car, you can preview the player with three No Clearance tracks.
 
 ## Reconnection and outside control in version 1.2.1
 
 Install the matching 1.2.1 FiveM remote update and pair once. Your phone remembers its authenticated session and reconnects after network interruptions, background suspension or reopening the app. A new QR is unnecessary while the same car session remains active. An idle pairing is retained for up to 30 minutes, with a 12-hour maximum session lifetime. Leaving the driver's seat no longer ends the session. Moving out of range pauses controls and returning restores them without a new code. The range uses nc_radio_range, otherwise Config.Audio.HearDistance (80 metres in the supplied configuration). Manual disconnect, resource restart, player disconnect, vehicle removal or session expiry requires pairing again.
 
-The scanner runs inside the installed app. Camera frames stay on the device, and scanning stops after a successful scan, cancellation or switching apps. The footer displays version **1.2.1**. Existing installations may need to be reopened after the website updates.
+The scanner runs inside the installed app. Camera frames stay on the device, and scanning stops after a successful scan, cancellation or switching apps. The footer displays version **1.2.2**. Existing installations may need to be reopened after the website updates.
+
+## Music update in version 1.2.2
+
+The phone preview now includes **Oil, Blood & Concrete** (3:57), **No Clearance (Dead Asphalt)** (3:28) and **Dead Pulse (No Clearance)** (2:52). The existing three covers are retained. Waveforms and durations match the new audio. Existing demo favourites, history and playlists map to the replacement tracks.
+
+This web-only update requires no FiveM resource restart or server configuration change. Deploy the repository root to the existing web host and reopen the app to refresh its offline cache. Car playback still uses the server library.
 
 ## Run locally
 
