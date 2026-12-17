@@ -2,5 +2,5 @@
   "id":"./","name":"NO CLEARANCE Audio","short_name":"NC Audio",
   "description":"Your in-car audio remote for NO CLEARANCE.",
   "start_url":"./","scope":"./","display":"standalone","background_color":"#151515","theme_color":"#151515",
-  "icons":[{"src":"./assets/icon-192.png?v=1.3.0","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"./assets/icon-512.png?v=1.3.0","sizes":"512x512","type":"image/png","purpose":"any maskable"}]
+  "icons":[{"src":"./assets/icon-192.png?v=1.3.1","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"./assets/icon-512.png?v=1.3.1","sizes":"512x512","type":"image/png","purpose":"any maskable"}]
 }
