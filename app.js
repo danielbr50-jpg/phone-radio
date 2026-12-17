@@ -72,7 +72,7 @@
   };
   installState();
 
-  function artIndex(t){return t?.art??(t?.kind==='local'?Math.max(0,library.builtin.findIndex(x=>x.id===t.id))%3:1)}
+  function artIndex(t){return demos.find(d=>d.id===t?.id)?.art??t?.art??(t?.kind==='local'?Math.max(0,library.builtin.findIndex(x=>x.id===t.id))%3:1)}
   function thumb(t){return '<span class="art art'+artIndex(t)+'">'+(t?.kind==='youtube'?'<img loading="lazy" alt="" referrerpolicy="no-referrer" src="https://i.ytimg.com/vi/'+t.videoId+'/default.jpg">':'')+'</span>'}
   document.addEventListener('error',e=>{if(e.target.matches?.('.art img,.cover img'))e.target.hidden=true},true);
   function renderSong(){
@@ -182,9 +182,9 @@
   function play(list,i=0){
     if(!list?.[i])return;
     if(live){
-      if(list[i].kind==='demo')return notify('Demo tracks play on this phone when unconnected.');
-      const playable=t=>t.kind!=='demo';
-      i=list.slice(0,i).filter(playable).length;list=list.filter(playable);
+      const resolve=t=>t.kind==='demo'?library.builtin.find(x=>x.id===t.id&&x.kind==='local'):t;
+      if(!resolve(list[i]))return notify('This demo is not installed on the car server yet.');
+      i=list.slice(0,i).map(resolve).filter(Boolean).length;list=list.map(resolve).filter(Boolean);
       if(list.length>100)return notify('Select a playlist with up to 100 tracks.');
       if(!send('play',{tracks:list,index:i+1}))return;
     }else if(list[i].kind!=='demo'){
