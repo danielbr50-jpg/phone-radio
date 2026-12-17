@@ -1,10 +1,10 @@
 /* Cache only files in this app directory. Never intercept the phone camera or radio streams. */
 const base=self.registration.scope;
-const prefix='nc-audio:'+base+':', cacheName=prefix+'1.2.2';
-const files=['./','index.html','manifest.webmanifest','style.css','app.js','core.js','peaks.js','icons.js','peerjs.min.js','nc-wire.js','jsqr.js','nc-scanner.js',
+const prefix='nc-audio:'+base+':', cacheName=prefix+'1.3.0';
+const files=['./','index.html','manifest.webmanifest','style.css','app.js','core.js','library.js','peaks.js','icons.js','peerjs.min.js','nc-wire.js','jsqr.js','nc-scanner.js',
   'assets/logo.png','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/covers.webp',
   'assets/DMSans_400Regular.ttf','assets/DMSans_700Bold.ttf','assets/oil-blood-concrete.mp3','assets/no-clearance-dead-asphalt.mp3','assets/dead-pulse-no-clearance.mp3'];
-const urls=files.map(x=>new URL(/\.(js|css)$/.test(x)||/^assets\/icon-/.test(x)?x+'?v=1.2.2':x,base).href);
+const urls=files.map(x=>new URL(/\.(js|css)$/.test(x)||/^assets\/icon-/.test(x)?x+'?v=1.3.0':x,base).href);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(cacheName);
   await cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})));

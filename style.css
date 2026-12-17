@@ -118,7 +118,7 @@ input[type=range]:not(#seek)::-moz-range-thumb{width:18px;height:18px;border:1px
 .playlistCard{padding:15px;display:flex;align-items:center;justify-content:flex-start;gap:14px;min-width:0}
 .playlistCard>.art{width:72px;height:72px}
 .playlistCard .textBlock{flex:1}
-.filters{display:flex;gap:7px;margin:16px 0}
+.filters{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0}
 .filters button{padding:9px 16px;min-height:40px;border-radius:20px;font-size:.88rem;border:1px solid var(--line);color:var(--muted)}
 .filters button[aria-pressed=true]{background:var(--ink);color:var(--base);border-color:transparent}
 .search{display:flex;align-items:center;gap:12px;padding:0 14px}

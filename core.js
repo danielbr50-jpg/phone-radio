@@ -3,8 +3,8 @@
   'use strict';
   const demos=[
     {kind:'demo',id:'oil-blood-concrete',title:'Oil, Blood & Concrete',artist:'No Clearance',duration:237.24,art:0},
-    {kind:'demo',id:'no-clearance-dead-asphalt',title:'No Clearance (Dead Asphalt)',artist:'No Clearance',duration:208.44,art:1},
-    {kind:'demo',id:'dead-pulse-no-clearance',title:'Dead Pulse (No Clearance)',artist:'No Clearance',duration:172.826083,art:2}
+    {kind:'demo',id:'no-clearance-dead-asphalt',title:'Dead Asphalt',artist:'No Clearance',duration:208.44,art:1},
+    {kind:'demo',id:'dead-pulse-no-clearance',title:'Dead Pulse',artist:'No Clearance',duration:172.826083,art:2}
   ];
   // Keep existing favourites, history and playlists when replacing the demo catalogue.
   const legacyDemoIDs=new Map([

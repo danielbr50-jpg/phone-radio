@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const {demos,clamp,youtube,clean,nameOK,track,key,equal,collection,display,subtitle,clock,esc} = NCA;
+  const {demos,clamp,youtube,clean,nameOK,track,key,equal,display,subtitle,clock,esc} = NCA;
   const $=id=>document.getElementById(id);
   const icon=n=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+(ncIcons[n]||ncIcons.Music2)+'</svg>';
   const svg=(el,n)=>{if(el.dataset.ico!==n){el.innerHTML=icon(n);el.dataset.ico=n}};
@@ -10,13 +10,13 @@
   const write=(k,x)=>{try{localStorage.setItem('nc.audio.'+k,JSON.stringify(x));return true}catch{return false}};
   const prefs=read('prefs',{theme:'dark',accent:'#808080',intensity:0,volume:.65,bass:.6});
   const audio=$('audio'), sheet=$('sheet'), modal=$('modal');
-  let device=collection(read('device',{playlists:[{name:'No Clearance',tracks:demos}]}),true);
-  let page='player',section='builtin',opened=null,library=device,playingList=demos.slice(),selected=0;
+  const shared=NCLibrary.create(read('librarySync',null),read('device',{playlists:[{name:'No Clearance',tracks:demos}]}));
+  let page='player',section='saved',opened=null,library=shared.view(),playingList=demos.slice(),selected=0;
   let state={track:demos[0],paused:true,idx:1,len:3,shuffle:false,rep:'all',position:0,duration:demos[0].duration,volume:prefs.volume,bass:prefs.bass};
   let link=null,live=false,libraryReady=false,attempt=0,installPrompt=null,context,filter,gain,source;
   let savedLink=read('pairing',null),reconnecting=false,networkReady=false,scanner=null;
   if(!NCWire.sessionValid(savedLink)){savedLink=null;try{localStorage.removeItem('nc.audio.pairing')}catch{}}
-  let waveKey=null,mutedFrom=.65,dragging=false,anchored=performance.now(),pending=null;
+  let waveKey=null,mutedFrom=.65,dragging=false,anchored=performance.now(),pending=null,syncBlocked=false;
   const hold={volume:0,bass:0,seek:0};
   const media=s=>window.NCInline?.[s]||'./assets/'+s;
   function notify(s) {
@@ -88,9 +88,9 @@
     $('title').textContent=display(t);$('cover').setAttribute('aria-label',display(t)+' artwork');
     $('artist').textContent=subtitle(t);$('miniTitle').textContent=display(t);
     $('kicker').textContent=t?(!state.paused?'NOW PLAYING':state.position>0?'PAUSED':'NOW PLAYING'):'STANDBY';
-    $('source').textContent=live?(state.plate||'CAR AUDIO'):'DEMO';
-    $('miniStatus').textContent=(live?state.plate||'Car':'Demo')+' · '+(!t?'Standby':state.paused?'Paused':'Playing');
-    $('status').textContent=reconnecting?'RECONNECTING · '+(state.plate||'CAR AUDIO'):live?(state.controlReady===false?'PAIRED · MOVE CLOSER':'CONNECTED · '+(state.plate||'CAR AUDIO')):'DEMO MODE';
+    $('source').textContent=live?(state.plate||'CAR AUDIO'):'UNCONNECTED';
+    $('miniStatus').textContent=(live?state.plate||'Car':'Unconnected')+' · '+(!t?'Standby':state.paused?'Paused':'Playing');
+    $('status').textContent=reconnecting?'RECONNECTING · '+(state.plate||'CAR AUDIO'):live?(state.controlReady===false?'PAIRED · MOVE CLOSER':'CONNECTED · '+(state.plate||'CAR AUDIO')):'UNCONNECTED';
     $('connect').querySelector('span').textContent=reconnecting?'Reconnecting':live?(state.plate||'Linked'):'Pair car';
     label($('connect'),reconnecting?'Reconnecting to car':live?'Connected to '+state.plate:'Pair car');
     $('connect').classList.toggle('reconnecting',reconnecting);
@@ -101,7 +101,7 @@
     $('prev').disabled=$('next').disabled=!t||state.len<2;
     $('shuffle').disabled=$('repeat').disabled=!t;
     $('songMenu').disabled=!t;
-    $('favorite').disabled=!t||(live&&t.kind!=='youtube');
+    $('favorite').disabled=!track(t,true);
     const saved=!!t&&library.saved.some(x=>key(x)===now);
     $('favorite').classList.toggle('saved',saved);$('favorite').setAttribute('aria-pressed',String(saved));
     label($('favorite'),saved?'Remove from saved':'Save track');
@@ -137,7 +137,7 @@
     if(k==='volume'){svg($('mute'),!percent?'VolumeX':percent<45?'Volume1':'Volume2');label($('mute'),percent?'Mute':'Unmute')}
   }
   function persist(){
-    if(!write('device',device))notify('Local storage is unavailable. Changes last only in this tab.');
+    if(!write('librarySync',shared.export()))notify('Local storage is unavailable. Changes last only in this tab.');
   }
   function demoLevels(){
     if(gain){
@@ -160,7 +160,7 @@
       if(audio.dataset.id!==t.id){audio.src=media(t.id+'.mp3');audio.dataset.id=t.id}
       await audio.play();
       if(live||state.track!==t)return;
-      device.recent=[t,...device.recent.filter(x=>key(x)!==key(t))].slice(0,30);persist();
+      shared.record(t);refreshCollection();
       state.paused=false;renderSong();
     }catch(e){if(!live&&e.name!=='AbortError')notify('Could not start the demo. Check audio playback on this device.')}
   }
@@ -182,7 +182,9 @@
   function play(list,i=0){
     if(!list?.[i])return;
     if(live){
-      if(list.some(x=>x.kind==='demo'))return notify('Demo tracks play on this phone only.');
+      if(list[i].kind==='demo')return notify('Demo tracks play on this phone when unconnected.');
+      const playable=t=>t.kind!=='demo';
+      i=list.slice(0,i).filter(playable).length;list=list.filter(playable);
       if(list.length>100)return notify('Select a playlist with up to 100 tracks.');
       if(!send('play',{tracks:list,index:i+1}))return;
     }else if(list[i].kind!=='demo'){
@@ -279,52 +281,54 @@
     }
   }
   function renderLibrary(){
-    $('libSource').textContent=live?'FIVEM PROFILE':'ON THIS PHONE';
-    const filters={builtin:live?'Built-in':'Demo',saved:'Saved',recent:'Recent'};
+    $('libSource').textContent=libraryStatus();
+    const filters={saved:'Saved',recent:'Recent',demo:'Demo',...(library.builtin.length?{builtin:'Car tracks'}:{})};
+    if(!filters[section])section='saved';
     $('filter').innerHTML=Object.entries(filters).map(([k,name])=>'<button data-view="'+k+'" aria-pressed="'+(k===section)+'">'+name+'</button>').join('');
     $('filter').querySelectorAll('button').forEach(b=>b.onclick=()=>{section=b.dataset.view;$('search').value='';renderLibrary()});
     const q=$('search').value.toLowerCase().trim();
     const found=library[section].filter(t=>[display(t),subtitle(t),t.videoId].some(s=>s&&s.toLowerCase().includes(q)));
-    if(!found.length)$('songs').innerHTML=empty(q?'Search':section==='saved'?'Heart':'Disc3',q?'No tracks found':(live&&!libraryReady?'Loading your library…':section==='saved'?'No saved songs':section==='recent'?'No recent tracks':'No built-in tracks'),q?'Try another title or artist.':section==='saved'?'Use the heart to save a track.':'');
+    if(!found.length)$('songs').innerHTML=empty(q?'Search':section==='saved'?'Heart':'Disc3',q?'No tracks found':section==='saved'?'No saved songs':section==='recent'?'No recent tracks':'No tracks yet',q?'Try another title or artist.':section==='saved'?'Use the heart to save a track.':'');
     else rows($('songs'),found,i=>{const start=Math.max(0,i-99);play(found.slice(start,start+100),i-start)});
   }
   $('search').oninput=renderLibrary;
-  function refreshCollection(){
-    if(!live)persist();
-    if(opened&&!library.playlists.some(p=>p.name===opened))opened=null;
-    renderPage();
+  function libraryStatus(){
+    if(shared.next())return live&&networkReady&&libraryReady&&!syncBlocked?'SYNCING LIBRARY':'SYNC PENDING';
+    return live?'CONNECTED':'UNCONNECTED';
   }
-  function mutation(cmd,body,check,success,after){
-    if(pending)return notify('Waiting for the previous change.');
-    if(!libraryReady)return notify('Waiting for your FiveM library.');
-    if(!send(cmd,body))return;
-    const token={check,success,after};pending=token;
+  function refreshCollection(){
+    library=shared.view();persist();
+    if(opened&&!library.playlists.some(p=>p.name===opened))opened=null;
+    renderPage();syncChanges();
+  }
+  function resetSync(){
+    if(pending)clearTimeout(pending.timer);pending=null;syncBlocked=false;
+  }
+  function syncChanges(){
+    if(pending||syncBlocked||!live||!networkReady||!libraryReady)return;
+    const op=shared.next();if(!op)return;
+    const token={op};pending=token;
+    if(!send(op.cmd,op.body)){pending=null;return;}
+    shared.sent(op.id);persist();
+    if(pending!==token)return;
     token.timer=setTimeout(()=>{
       if(pending!==token)return;
-      pending=null;notify('No confirmation from the radio. Refresh before trying again.');send('refresh');
+      syncBlocked=true;
+      notify('Saved on this phone. Car sync is pending. Use Refresh library to retry.');
+      send('refresh');renderPage();
     },6000);
-  }
-  function settle(){
-    if(!pending||!pending.check(library))return;
-    const p=pending;pending=null;clearTimeout(p.timer);if(p.success)notify(p.success);p.after?.();
   }
   function toggleFav(t) {
     if(!t)return;
     const found=library.saved.some(x=>key(x)===key(t));
     const msg=found?'Removed from saved':'Track saved';
-    if(live){
-      if(t.kind!=='youtube')return notify('Only YouTube tracks can be saved as car favourites.');
-      mutation(found?'removeSong':'saveSong',{videoId:t.videoId,title:t.title},c=>c.saved.some(x=>key(x)===key(t))!==found,msg);
-    }else{
-      library.saved=found?library.saved.filter(x=>key(x)!==key(t)):[t,...library.saved].slice(0,200);
-      refreshCollection();notify(msg);
-    }
+    try{shared.favourite(t,!found);refreshCollection();notify(msg)}catch(e){notify(e.message)}
   }
   $('favorite').onclick=()=>toggleFav(state.track);
   function trackOptions(t,edit,i) {
     if(!t)return;
     const saved=library.saved.some(x=>key(x)===key(t)),current=key(t)===key(state.track);
-    const canSave=t.kind==='youtube'||!live;
+    const canSave=!!track(t,true);
     const opts=[current?'':choice('optPlay','Play','Play now'),canSave?choice('optSave','Heart',saved?'Remove from saved':'Save track'):'',
       t.kind!=='stream'?choice('optList','ListPlus','Add to playlist'):'',
       edit?choice('optRemove','Minus','Remove from playlist','danger'):'',
@@ -338,21 +342,10 @@
   }
   $('songMenu').onclick=()=>trackOptions(state.track);
   function saveList(name,tracks,after) {
-    if(!nameOK(name))return notify('Use a name of 1–30 bytes.');
-    if(tracks.length>100)return notify('A playlist can contain up to 100 tracks.');
-    const exists=library.playlists.find(l=>l.name===name);
-    if(exists?.blocked)return notify('Edit this playlist in the car.');
-    if(live){
-      if(tracks.some(t=>!track(t)))return notify('Only car library tracks and YouTube links can be synced.');
-      mutation('savePlaylist',{name,tracks},c=>c.playlists.some(l=>l.name===name&&equal(l.tracks,tracks)),after?'':'Playlist saved',after);
-    }else{
-      if(exists)exists.tracks=tracks;else library.playlists.push({name,tracks});
-      refreshCollection();if(after)after();else notify('Playlist saved');
-    }
+    try{shared.savePlaylist(name,tracks);refreshCollection();if(after)after();else notify('Playlist saved')}catch(e){notify(e.message)}
   }
   function deleteList(name,after){
-    if(live)mutation('deletePlaylist',{name},c=>!c.playlists.some(l=>l.name===name),after?'':'Playlist deleted',after);
-    else {library.playlists=library.playlists.filter(l=>l.name!==name);refreshCollection();if(after)after();else notify('Playlist deleted')}
+    try{shared.deletePlaylist(name);refreshCollection();if(after)after();else notify('Playlist deleted')}catch(e){notify(e.message)}
   }
   function nameDialog(old=null,initial=[]) {
     dialog(old?'Rename playlist':'New playlist','<form id="nameForm"><label>Playlist name<input class="field" id="listName" maxlength="30" required autofocus autocomplete="off" placeholder="Night drive"></label><button class="chrome">'+(old?'Rename':'Create playlist')+'</button></form>');
@@ -383,10 +376,10 @@
     sheet.close();saveList(l.name,[...l.tracks,t]);
   }
   function addDialog(list=null,linkOnly=false) {
-    const pool=[...new Map([...library.builtin,...library.saved,...library.recent].map(t=>[key(t),t])).values()];
+    const pool=[...new Map([...library.builtin,...library.saved,...library.recent,...library.demo].map(t=>[key(t),t])).values()];
     const options=pool.map((t,i)=>'<option value="'+i+'">'+esc(display(t))+'</option>').join('');
     const fromLib=!linkOnly&&options?'<label>Choose from library<select id="pickTrack"><option value="">Select a track</option>'+options+'</select></label>':'';
-    const buttons=list?'<button class="chrome" value="list">Add to playlist</button>':'<div class="dialogActions"><button class="secondary" value="save">Add to playlist</button><button class="chrome" id="playLink" value="play">'+(live?'Play in car':'Play')+'</button></div>';
+    const buttons=list?'<button class="chrome" value="list">Add to playlist</button>':'<div class="dialogActions"><button class="secondary" value="save">Save track</button><button class="chrome" id="playLink" value="play">'+(live?'Play in car':'Play')+'</button></div>';
     dialog(list?'Add to '+list.name:linkOnly?'Add YouTube link':'Add track','<form id="trackForm">'+fromLib+'<label>YouTube link or video ID<input class="field" id="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="https://youtu.be/…" '+(linkOnly?'autofocus':'')+'></label><label id="labelTitle">Track title (optional)<input class="field" id="inputTitle" maxlength="90" placeholder="Song title"></label>'+(!live?'<p>YouTube links can be saved on this phone. Pair a car to play them in FiveM.</p>':'')+buttons+'</form>');
     if($('pickTrack'))$('pickTrack').onchange=()=>{
       if($('pickTrack').value!=='')$('url').value='';
@@ -399,8 +392,11 @@
       if(pick===''&&!id)return notify('Paste a valid YouTube video link or select a track.');
       const t=pick!==''?pool[+pick]:{kind:'youtube',videoId:id,title:clean($('inputTitle').value,90)||'YouTube'};
       if(list)return addToList(list,t);
-      if(e.submitter?.value==='save')return pickList(t);
-      if(!live&&t.kind==='youtube')return notify('Use “Add to playlist” now, or pair a car to play this link.');
+      if(e.submitter?.value==='save'){
+        sheet.close();if(!library.saved.some(x=>key(x)===key(t)))toggleFav(t);
+        section='saved';go('library');return;
+      }
+      if(!live&&t.kind==='youtube')return notify('Use “Save track” now, or pair a car to play this link.');
       sheet.close();play([t]);
     };
   }
@@ -408,22 +404,13 @@
   function renderLists(){
     const root=$('lists'),list=library.playlists.find(l=>l.name===opened);
     if(!list){
-      root.innerHTML='<div class="head sectionHead"><div><div class="eyebrow">'+(live?'FIVEM PROFILE':'ON THIS PHONE')+'</div><h2>Playlists</h2></div><button class="chrome" id="newList">'+icon('Plus')+'New playlist</button></div><div class="gridList" id="cards"></div>';
+      root.innerHTML='<div class="head sectionHead"><div><div class="eyebrow">'+libraryStatus()+'</div><h2>Playlists</h2></div><button class="chrome" id="newList">'+icon('Plus')+'New playlist</button></div><div class="gridList" id="cards"></div>';
       $('newList').onclick=()=>nameDialog();
       if(!library.playlists.length)$('cards').innerHTML=empty('ListMusic','No playlists yet','Create one and add a track from your library or a YouTube link.');
       for(const p of library.playlists){
         const b=document.createElement('button');b.className='playlistCard';
         b.innerHTML=thumb(p.tracks[0])+'<span class="textBlock"><strong>'+esc(p.name)+'</strong><small>'+(p.blocked?'View in car':p.tracks.length+' track'+(p.tracks.length===1?'':'s'))+'</small></span>'+icon('ChevronRight');
         b.onclick=()=>{opened=p.name;renderLists()};$('cards').append(b);
-      }
-      if(live&&device.playlists.some(p=>p.tracks.some(t=>t.kind==='youtube'))){
-        root.insertAdjacentHTML('beforeend','<div class="head sectionHead"><h3>On this phone</h3></div><div class="options" id="localLists"></div>');
-        device.playlists.forEach(p=>{
-          const tracks=p.tracks.filter(t=>t.kind==='youtube');
-          if(!tracks.length)return;
-          const b=document.createElement('button');b.className='choice';b.innerHTML=icon('Upload')+'Copy '+esc(p.name)+' to car · '+tracks.length+' YouTube';
-          b.onclick=()=>{nameDialog(null,tracks);$('listName').value=p.name};$('localLists').append(b);
-        });
       }
       return;
     }
@@ -434,7 +421,7 @@
     $('playList').onclick=()=>play(list.tracks);$('addList').onclick=()=>addDialog(list);
     $('listMenu').onclick=()=>{
       dialog(list.name,'<div class="options">'+choice('rename','Pencil','Rename playlist')+choice('delete','Trash2','Delete playlist','danger')+'</div>');
-      $('rename').onclick=()=>nameDialog(list);$('delete').onclick=()=>confirmAction('Delete playlist?','“'+list.name+'” will be deleted from '+(live?'your FiveM profile.':'this phone.'),'Delete',()=>deleteList(list.name));
+      $('rename').onclick=()=>nameDialog(list);$('delete').onclick=()=>confirmAction('Delete playlist?','“'+list.name+'” will be removed from your library. The change syncs when connected.','Delete',()=>deleteList(list.name));
     };
     if(list.blocked)$('listRows').innerHTML=empty('Radio','Open this playlist in the car','It contains a stream or another item that cannot be edited on mobile.');
     else if(!list.tracks.length)$('listRows').innerHTML=empty('Music2','This playlist is empty','Add a track to get started.');
@@ -442,12 +429,11 @@
   }
 
   function backToDevice(message) {
-    ++attempt;link=null;live=false;libraryReady=false;library=device;
-    if(pending)clearTimeout(pending.timer);pending=null;
+    ++attempt;link=null;live=false;libraryReady=false;resetSync();library=shared.view();
     dragging=false;hold.volume=hold.bass=hold.seek=0;sliders.volume=sliders.bass=null;
     playingList=demos.slice();selected=0;
     state={paused:true,idx:1,len:3,shuffle:false,rep:'all',position:0,volume:prefs.volume,bass:prefs.bass};
-    sheet.close();loadDemo(demos[0],false);go('player');if(message)notify(message);
+    sheet.close();loadDemo(demos[0],false);renderPage();if(message)notify(message);
   }
   function applyState(d) {
     const t=track(d.track)||(d.track?.kind==='stream'?{kind:'stream',title:clean(d.track.title)}:null);
@@ -500,7 +486,7 @@
       status(status){
         if(n!==attempt)return;
         if(status==='reconnecting'){
-          networkReady=false;reconnecting=true;renderSong();
+          networkReady=false;reconnecting=true;libraryReady=false;resetSync();renderPage();
         }
       },
       open(){if(n===attempt)confirmed=true},
@@ -513,9 +499,9 @@
             live=true;audio.pause();audio.removeAttribute('src');audio.load();audio.dataset.id='';
             sheet.onclick=null;sheet.removeEventListener('cancel',onCancel);sheet.close();
             playingList=[];selected=0;dragging=false;hold.volume=hold.bass=hold.seek=0;
-            library=collection({});libraryReady=false;
+            libraryReady=false;resetSync();
             state={track:null,idx:0,len:0,volume:0,bass:.6,position:0,duration:0,shuffle:false,rep:'all',paused:true};
-            go('player');
+            renderPage();
             notify(recovered?'Reconnected to your car.':'Car connected.');
           }else if(recovered){
             if($('retryLink'))sheet.close();
@@ -524,7 +510,13 @@
         }
         if(d.type==='state'&&live)applyState(d);
         else if(d.type==='availability'&&live){state.controlReady=d.controlReady!==false;state.outsideControl=!!d.outsideControl;renderSong()}
-        else if(d.type==='library'&&live){library=collection(d);libraryReady=true;settle();refreshCollection()}
+        else if(d.type==='library'&&live){
+          const result=shared.receive(d,pending?.op,!libraryReady);
+          libraryReady=true;
+          if(result.acknowledged)resetSync();
+          refreshCollection();
+          if(result.renamed.length)notify('Both playlist versions kept. Phone copy: '+result.renamed.join(', '));
+        }
         else if(d.type==='notice')notify(clean(d.message,160));
       },
       close(msg){
@@ -546,7 +538,7 @@
     }
     if(live){
       dialog('Connected to '+(state.plate||'your car'),'<p>'+(savedLink?'Pairing is saved on this device. The app reconnects automatically after short interruptions. ':'')+(state.outsideControl?'You can leave the car and control it while nearby. Pairing stays with this vehicle.':'Use Disconnect car to end this session.')+'</p><div class="options">'+choice('syncCar','RefreshCw','Refresh library')+choice('unpair','Unplug','Disconnect car')+'</div>');
-      $('syncCar').onclick=()=>{send('refresh');sheet.close()};$('unpair').onclick=()=>link?.disconnect();
+      $('syncCar').onclick=()=>{resetSync();libraryReady=false;send('refresh');sheet.close();renderPage()};$('unpair').onclick=()=>link?.disconnect();
       return;
     }
     dialog('Pair your car','<p>In the driver’s seat, type <code>/ncradio</code> in FiveM or select <strong>PAIR PHONE</strong>.</p><button class="chrome scanButton" id="scanQr">'+icon('ScanLine')+'Scan QR code</button><p class="pairDivider">Or enter the code shown in your car</p><form id="pairForm"><label>One-time code<input class="field" placeholder="XXXX XXXX XXXX" id="pairCode" maxlength="24" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false"></label><button class="secondary">'+icon('Smartphone')+'Connect</button></form><p>The code expires in two minutes. Your paired car will be remembered on this device.</p>');

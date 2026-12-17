@@ -10,9 +10,9 @@
   <meta name="referrer" content="no-referrer">
   <title>NO CLEARANCE | Audio</title>
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" href="./assets/icon-180.png?v=1.2.2">
-  <link rel="icon" href="./assets/icon-192.png?v=1.2.2">
-  <link rel="stylesheet" href="./style.css?v=1.2.2">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png?v=1.3.0">
+  <link rel="icon" href="./assets/icon-192.png?v=1.3.0">
+  <link rel="stylesheet" href="./style.css?v=1.3.0">
 </head>
 <body>
   <main class="shell">
@@ -35,7 +35,7 @@
       <div class="deck panel">
         <div class="coverBox">
           <div class="cover" id="cover" role="img" aria-label="Artwork"></div>
-          <div class="coverBadge"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="source">DEMO</span></div>
+          <div class="coverBadge"><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span id="source">UNCONNECTED</span></div>
         </div>
         <div class="console">
           <div class="head trackline">
@@ -82,7 +82,7 @@
       <div id="queue" class="items"></div>
     </section>
     <section id="library" class="screen" hidden>
-      <div class="head sectionHead"><div><div class="eyebrow" id="libSource">ON THIS PHONE</div><h2>Your library</h2></div><button class="chrome" id="newLink"><i data-icon="Plus"></i>Add link</button></div>
+      <div class="head sectionHead"><div><div class="eyebrow" id="libSource">UNCONNECTED</div><h2>Your library</h2></div><button class="chrome" id="newLink"><i data-icon="Plus"></i>Add link</button></div>
       <label class="search"><i data-icon="Search"></i><input id="search" type="search" placeholder="Search songs or artists" aria-label="Search tracks" maxlength="120"></label>
       <div class="filters" id="filter"></div>
       <div id="songs" class="items"></div>
@@ -91,18 +91,19 @@
       <div id="lists"></div>
     </section>
     <button id="mini" class="panel" hidden><span id="miniImg"></span><span class="textBlock"><strong id="miniTitle"></strong><small id="miniStatus"></small></span><i data-icon="AudioLines"></i></button>
-    <footer><span id="status">DEMO MODE</span><span class="version" aria-label="Version 1.2.2">1.2.2</span><span class="spacer"></span><button id="install"><i data-icon="ArrowDownToLine"></i>Install app</button><span id="footLogo" hidden>NO CLEARANCE AUDIO</span></footer>
+    <footer><span id="status">UNCONNECTED</span><span class="version" aria-label="Version 1.3.0">1.3.0</span><span class="spacer"></span><button id="install"><i data-icon="ArrowDownToLine"></i>Install app</button><span id="footLogo" hidden>NO CLEARANCE AUDIO</span></footer>
   </main>
   <audio id="audio" preload="metadata" playsinline></audio>
   <dialog id="sheet" aria-labelledby="modalHeading"><div id="modal"></div></dialog>
   <div id="toast" role="status" aria-live="polite" hidden></div>
-  <script src="./icons.js?v=1.2.2"></script>
-  <script src="./peaks.js?v=1.2.2"></script>
-  <script src="./peerjs.min.js?v=1.2.2"></script>
-  <script src="./nc-wire.js?v=1.2.2"></script>
-  <script src="./jsqr.js?v=1.2.2"></script>
-  <script src="./nc-scanner.js?v=1.2.2"></script>
-  <script src="./core.js?v=1.2.2"></script>
-  <script src="./app.js?v=1.2.2"></script>
+  <script src="./icons.js?v=1.3.0"></script>
+  <script src="./peaks.js?v=1.3.0"></script>
+  <script src="./peerjs.min.js?v=1.3.0"></script>
+  <script src="./nc-wire.js?v=1.3.0"></script>
+  <script src="./jsqr.js?v=1.3.0"></script>
+  <script src="./nc-scanner.js?v=1.3.0"></script>
+  <script src="./core.js?v=1.3.0"></script>
+  <script src="./library.js?v=1.3.0"></script>
+  <script src="./app.js?v=1.3.0"></script>
 </body>
 </html>

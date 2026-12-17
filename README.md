@@ -15,11 +15,19 @@ Use `/ncradio off` to disconnect or `/ncradio new` to generate a fresh code. Wit
 
 Install the matching 1.2.1 FiveM remote update and pair once. Your phone remembers its authenticated session and reconnects after network interruptions, background suspension or reopening the app. A new QR is unnecessary while the same car session remains active. An idle pairing is retained for up to 30 minutes, with a 12-hour maximum session lifetime. Leaving the driver's seat no longer ends the session. Moving out of range pauses controls and returning restores them without a new code. The range uses nc_radio_range, otherwise Config.Audio.HearDistance (80 metres in the supplied configuration). Manual disconnect, resource restart, player disconnect, vehicle removal or session expiry requires pairing again.
 
-The scanner runs inside the installed app. Camera frames stay on the device, and scanning stops after a successful scan, cancellation or switching apps. The footer displays version **1.2.2**. Existing installations may need to be reopened after the website updates.
+The scanner runs inside the installed app. Camera frames stay on the device, and scanning stops after a successful scan, cancellation or switching apps. The footer displays version **1.3.0**. Existing installations may need to be reopened after the website updates.
+
+## Shared library in version 1.3.0
+
+Saved tracks, recent history and playlists stay visible when the car connects or disconnects. The app caches the last vehicle library on this phone. YouTube favourites and supported playlist edits made while unconnected are queued and sent one at a time after the next authenticated library refresh. A change stays queued until the car confirms it; interrupted sync resumes after reconnecting. Conflicting playlist edits keep both versions, with the phone copy named separately. Demo favourites and demo playlists remain on the phone and are visible in both connection states.
+
+Library tabs start with **Saved**, **Recent**, then **Demo**. **Car tracks** follows when the server provides built-in audio. Without a car the status reads **UNCONNECTED**. The bundled titles are **Oil, Blood & Concrete**, **Dead Asphalt** and **Dead Pulse**, with **No Clearance** shown separately as the artist. Demo playback is available when unconnected; car playback continues to use the server-supported tracks.
+
+No VPS update is needed for this web release; it uses the existing remote library commands. A live FiveM end-to-end sync check still requires a paired game session.
 
 ## Music update in version 1.2.2
 
-The phone preview now includes **Oil, Blood & Concrete** (3:57), **No Clearance (Dead Asphalt)** (3:28) and **Dead Pulse (No Clearance)** (2:52). The existing three covers are retained. Waveforms and durations match the new audio. Existing demo favourites, history and playlists map to the replacement tracks.
+The phone preview now includes **Oil, Blood & Concrete** (3:57), **Dead Asphalt** (3:28) and **Dead Pulse** (2:52). The existing three covers are retained. Waveforms and durations match the new audio. Existing demo favourites, history and playlists map to the replacement tracks.
 
 This web-only update requires no FiveM resource restart or server configuration change. Deploy the repository root to the existing web host and reopen the app to refresh its offline cache. Car playback still uses the server library.
 

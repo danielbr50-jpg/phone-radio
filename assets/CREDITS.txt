@@ -1,4 +1,4 @@
-NO CLEARANCE | Audio 1.2.2
+NO CLEARANCE | Audio 1.3.0
 
 Logo and home screen icons from the supplied NO CLEARANCE Companion.
 DM Sans is covered by OFL-dm-sans.txt.
@@ -6,8 +6,8 @@ Icons from Lucide are covered by LICENSE-lucide.txt.
 PeerJS 1.5.4 is covered by LICENSE-peerjs.txt.
 Music supplied by the project owner:
 - Oil, Blood & Concrete
-- No Clearance (Dead Asphalt)
-- Dead Pulse (No Clearance)
+- Dead Asphalt
+- Dead Pulse
 The bundled MP3 files preserve the supplied audio.
 
 Cover artwork
